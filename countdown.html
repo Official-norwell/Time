@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Countdown</title>
+    <style>
+        /*
+         * FONT STYLING: Simulating a "Bit-Style" or "Pixel" font
+         * For a true bit style, a monospace pixel font would be best,
+         * but we use a widely available "monospaced" font like 'Courier New'
+         * with text shadow to give it a digital, glow-like effect.
+         */
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+
+        :root {
+            --neon-color: #00ffaa; /* Bright futuristic green/cyan */
+            --bg-color: #0d1a26; /* Dark space blue/grey */
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: var(--bg-color);
+            color: var(--neon-color);
+            font-family: 'Orbitron', monospace; /* Modern, futuristic font */
+            text-align: center;
+        }
+
+        #timer-container {
+            padding: 30px;
+            border: 2px solid var(--neon-color);
+            box-shadow: 0 0 20px var(--neon-color), inset 0 0 10px var(--neon-color);
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.4);
+        }
+
+        #timer {
+            font-size: 2.5em; /* Large timer text */
+            font-weight: 700;
+            text-shadow: 0 0 10px var(--neon-color), 0 0 20px rgba(0, 255, 170, 0.6);
+            letter-spacing: 2px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .time-group {
+            display: flex;
+            margin: 5px 0;
+        }
+
+        .time-unit {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0 8px;
+        }
+
+        .value {
+            font-size: 2em; /* Increase size of the actual numbers */
+        }
+
+        .label {
+            font-size: 0.4em; /* Smaller label for context */
+            text-transform: uppercase;
+            color: rgba(0, 255, 170, 0.7);
+        }
+
+        .separator {
+            font-size: 2.5em;
+            margin: 0 5px;
+            opacity: 0.6;
+            align-self: flex-end;
+            line-height: 1; /* Adjust line height to align with numbers */
+        }
+        
+        #note {
+            margin-top: 30px;
+            font-size: 1.2em;
+            color: #ff4d4d; /* Red warning color */
+            font-weight: bold;
+            text-shadow: 0 0 8px #ff4d4d;
+            padding: 10px;
+            border: 1px dashed #ff4d4d;
+            animation: pulse 2s infinite;
+        }
+
+        /* Animation for the note */
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.8; }
+            100% { opacity: 1; }
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 600px) {
+            #timer {
+                font-size: 1.5em;
+            }
+            .value {
+                font-size: 1.5em;
+            }
+            .label {
+                font-size: 0.3em;
+            }
+            #note {
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="timer-container">
+        <div id="timer">
+            <div class="time-group" id="main-units">
+                <div class="time-unit"><span class="value" id="years">00</span><span class="label">Years</span></div>
+                <span class="separator">:</span>
+                <div class="time-unit"><span class="value" id="months">00</span><span class="label">Months</span></div>
+                <span class="separator">:</span>
+                <div class="time-unit"><span class="value" id="days">00</span><span class="label">Days</span></div>
+            </div>
+            
+            <div class="time-group" id="hms-units">
+                 <div class="time-unit"><span class="value" id="hours">00</span><span class="label">HH</span></div>
+                <span class="separator">:</span>
+                <div class="time-unit"><span class="value" id="minutes">00</span><span class="label">MM</span></div>
+                <span class="separator">:</span>
+                <div class="time-unit"><span class="value" id="seconds">00</span><span class="label">SS</span></div>
+                <span class="separator">:</span>
+                <div class="time-unit"><span class="value" id="milliseconds">00</span><span class="label">MS</span></div>
+            </div>
+        </div>
+        
+        <div id="note">
+            CRITICAL PATH: <span id="days-remaining-note">0000</span> DAYS REMAIN. FUTURE SELF DEPENDS ON CURRENT ACTION.
+        </div>
+    </div>
+
+    <script>
+        // Set the end date: Current time + 10 years (1 decade)
+        const now = new Date();
+        // Set the target date exactly 10 years from the time the script runs
+        const endDate = new Date(now.getFullYear() + 10, now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
+
+        // Get elements (Updated to include the days remaining note element)
+        const elements = {
+            years: document.getElementById('years'),
+            months: document.getElementById('months'),
+            days: document.getElementById('days'),
+            hours: document.getElementById('hours'),
+            minutes: document.getElementById('minutes'),
+            seconds: document.getElementById('seconds'),
+            milliseconds: document.getElementById('milliseconds'),
+            daysRemainingNote: document.getElementById('days-remaining-note') // New element for the note
+        };
+
+        // Function to pad a number with leading zeros (e.g., 5 -> "05")
+        const pad = (num, size = 2) => ('00' + num).slice(size * -1);
+
+        function updateTimer() {
+            // Get the current time and difference
+            const currentTime = new Date().getTime();
+            let distance = endDate - currentTime;
+
+            // Stop the interval if the countdown is finished
+            if (distance < 0) {
+                clearInterval(interval);
+                document.getElementById('timer').innerHTML = "TIME EXPIRED";
+                document.getElementById('note').textContent = "THE FUTURE IS NOW.";
+                return;
+            }
+
+            // --- TIME CALCULATION ---
+
+            // Total approximate days left (Used for the note display)
+            const totalDays = Math.floor(distance / (1000 * 60 * 60 * 24));
+            
+            // For the main timer display (Broken down into Years, Months, Days)
+            const daysInYear = 365.25;
+            const daysInMonth = 30.44; 
+            
+            // Years remaining
+            const years = Math.floor(totalDays / daysInYear);
+            
+            // Remaining days after calculating years
+            let daysAfterYears = totalDays % daysInYear;
+            
+            // Months remaining from the remaining days
+            const months = Math.floor(daysAfterYears / daysInMonth);
+            
+            // Days remaining after calculating years and months
+            const days = Math.floor(daysAfterYears % daysInMonth);
+
+            // Time units (Hours, Minutes, Seconds, Milliseconds)
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+            
+            // Milliseconds (displaying only 2 digits for a "bit" style)
+            const milliseconds = Math.floor((distance % 1000) / 10); // / 10 to get two digits (00-99)
+
+            // --- UPDATE DISPLAY ---
+            elements.years.textContent = pad(years);
+            elements.months.textContent = pad(months);
+            elements.days.textContent = pad(days);
+            elements.hours.textContent = pad(hours);
+            elements.minutes.textContent = pad(minutes);
+            elements.seconds.textContent = pad(seconds);
+            elements.milliseconds.textContent = pad(milliseconds);
+
+            // NEW: Update the total days remaining in the note
+            elements.daysRemainingNote.textContent = totalDays.toLocaleString();
+        }
+
+        // Run the update function every 50 milliseconds (to update the ms)
+        const interval = setInterval(updateTimer, 50); 
+        
+        // Call it immediately so the timer shows up instantly
+        updateTimer();
+    </script>
+</body>
+</html>
